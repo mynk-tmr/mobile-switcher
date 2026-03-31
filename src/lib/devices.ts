@@ -61,24 +61,14 @@ export const devices: Device[] = [
         brand: "apple",
     },
     {
-        id: "pixel-9-galaxy-s24-ultra",
-        name: "Pixel 9 / Galaxy S24 Ultra",
+        id: "android-412x915",
+        name: "Pixel 9",
         width: 412,
         height: 915,
         userAgent:
             "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36",
         type: "phone",
         brand: "google",
-    },
-    {
-        id: "galaxy-s25-ultra",
-        name: "Galaxy S25 Ultra",
-        width: 412,
-        height: 915,
-        userAgent:
-            "Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36",
-        type: "phone",
-        brand: "samsung",
     },
     {
         id: "pixel-8",
@@ -207,16 +197,6 @@ export const devices: Device[] = [
         height: 1024,
         userAgent: "",
         type: "tablet",
-        brand: "generic",
-    },
-    /* ── Custom ──────────── */
-    {
-        id: "responsive",
-        name: "Responsive",
-        width: 375,
-        height: 812,
-        userAgent: "",
-        type: "phone",
         brand: "generic",
     },
 ];
