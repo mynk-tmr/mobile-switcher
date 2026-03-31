@@ -11,8 +11,8 @@ export default defineContentScript({
 
         const deviceId = await selectedDeviceId.getValue();
         const orient = await orientation.getValue();
-        const device = getDeviceById(deviceId);
-        if (!device) return;
+        const device = getDeviceById(deviceId) ?? devices[0];
+        await selectedDeviceId.setValue(device.id);
 
         buildSimulator(device, orient);
     },
