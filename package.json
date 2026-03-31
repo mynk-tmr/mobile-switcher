@@ -1,0 +1,33 @@
+{
+    "name": "mobile-switcher-ext-wxt",
+    "version": "1.0.0",
+    "description": "Mobile device simulator for responsive testing",
+    "type": "module",
+    "scripts": {
+        "dev": "wxt",
+        "dev:firefox": "wxt --browser firefox",
+        "build": "wxt build",
+        "build:firefox": "wxt build --browser firefox",
+        "zip": "wxt zip",
+        "zip:firefox": "wxt zip --browser firefox",
+        "typecheck": "svelte-check --tsconfig ./tsconfig.json"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "packageManager": "pnpm@10.32.1",
+    "pnpm": {
+        "onlyBuiltDependencies": [
+            "esbuild",
+            "spawn-sync"
+        ]
+    },
+    "devDependencies": {
+        "@sveltejs/vite-plugin-svelte": "^7.0.0",
+        "@wxt-dev/module-svelte": "^2.0.5",
+        "svelte": "^5.55.1",
+        "svelte-check": "^4.4.6",
+        "typescript": "^6.0.2",
+        "wxt": "^0.20.20"
+    }
+}
