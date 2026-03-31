@@ -7,5 +7,6 @@ export default defineConfig({
         name: "Mobile Switcher",
         description: "Smartphone and tablet simulator for responsive testing",
         permissions: ["scripting", "tabs", "activeTab", "storage"],
+        action: {},
     },
 });

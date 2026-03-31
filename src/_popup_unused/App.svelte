@@ -98,7 +98,7 @@
     :global(body) {
         margin: 0;
         font-family: system-ui, -apple-system, sans-serif;
-        background: #1a1a2e;
+        background: #1c1c1c;
         color: #e0e0e0;
     }
 
@@ -121,8 +121,8 @@
     }
 
     .orientation-btn {
-        background: #2a2a4a;
-        border: 1px solid #3a3a5a;
+        background: #2a2a2a;
+        border: 1px solid #3a3a3a;
         color: #e0e0e0;
         border-radius: 4px;
         padding: 4px 8px;
@@ -140,17 +140,17 @@
         flex: 1;
         padding: 4px;
         font-size: 11px;
-        background: #2a2a4a;
-        border: 1px solid #3a3a5a;
+        background: #2a2a2a;
+        border: 1px solid #3a3a3a;
         color: #aaa;
         border-radius: 4px;
         cursor: pointer;
     }
 
     .filters button.active {
-        background: #3a3a6a;
+        background: #3d3d3d;
         color: #fff;
-        border-color: #5a5a8a;
+        border-color: #555;
     }
 
     .device-list {
@@ -177,12 +177,12 @@
     }
 
     .device-btn:hover {
-        background: #2a2a4a;
+        background: #2a2a2a;
     }
 
     .device-btn.selected {
-        background: #2a2a5a;
-        border-color: #5a5aaa;
+        background: #333;
+        border-color: #555;
         color: #fff;
     }
 

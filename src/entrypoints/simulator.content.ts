@@ -1,4 +1,4 @@
-import { getDeviceById, type Device } from "@/lib/devices";
+import { devices, getDeviceById, type Device } from "@/lib/devices";
 import { selectedDeviceId, orientation } from "@/lib/storage";
 
 export default defineContentScript({
@@ -7,119 +7,355 @@ export default defineContentScript({
     registration: "runtime",
 
     async main() {
+        if (document.getElementById("__mobile-switcher__")) return;
+
         const deviceId = await selectedDeviceId.getValue();
         const orient = await orientation.getValue();
         const device = getDeviceById(deviceId);
         if (!device) return;
 
-        injectSimulatorFrame(device, orient);
+        buildSimulator(device, orient);
     },
 });
 
-function applyScale(container: HTMLElement, devW: number, devH: number) {
-    const pad = 60;
-    const scaleX = (window.innerWidth - pad) / devW;
-    const scaleY = (window.innerHeight - pad) / devH;
-    const scale = Math.min(scaleX, scaleY, 1);
-    container.style.transform = `scale(${scale})`;
+/* ── Scale ──────────── */
+
+function calcScale(devW: number, devH: number, areaW: number, areaH: number) {
+    const pad = 40;
+    const sx = (areaW - pad) / devW;
+    const sy = (areaH - pad) / devH;
+    return Math.min(sx, sy, 1);
 }
 
-function injectSimulatorFrame(
-    device: Device,
-    orient: "portrait" | "landscape",
-) {
-    const width = orient === "portrait" ? device.width : device.height;
-    const height = orient === "portrait" ? device.height : device.width;
+/* ── Main builder ──────────── */
 
-    let wrapper = document.getElementById("__mobile-switcher-frame__");
+function buildSimulator(device: Device, orient: "portrait" | "landscape") {
+    const PANEL_W = 240;
+    let currentDevice = device;
+    let currentOrient = orient;
 
-    if (wrapper) {
-        const container = wrapper.querySelector(
-            "[data-container]",
-        ) as HTMLElement;
-        const frame = wrapper.querySelector("iframe");
-        const label = wrapper.querySelector("[data-label]") as HTMLElement;
-        if (container) {
-            container.style.width = `${width}px`;
-            container.style.height = `${height}px`;
-            applyScale(container, width, height);
-        }
-        if (frame) {
-            frame.style.width = `${width}px`;
-            frame.style.height = `${height}px`;
-        }
-        if (label)
-            label.textContent = `${device.name} \u2014 ${width}\u00d7${height}`;
-        return;
-    }
+    const root = el("div", {
+        id: "__mobile-switcher__",
+        style: css`
+            position: fixed;
+            inset: 0;
+            z-index: 2147483647;
+            display: flex;
+            background: #1c1c1c;
+            font-family: system-ui, -apple-system, sans-serif;
+        `,
+    });
 
-    wrapper = document.createElement("div");
-    wrapper.id = "__mobile-switcher-frame__";
-    wrapper.style.cssText = `
-        position: fixed;
-        inset: 0;
-        z-index: 2147483647;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #1a1a2e;
-    `;
+    /* ── Device area (left) ──────────── */
 
-    const container = document.createElement("div");
-    container.setAttribute("data-container", "");
-    container.style.cssText = `
-        position: relative;
-        width: ${width}px;
-        height: ${height}px;
-        transform-origin: center center;
-    `;
-    applyScale(container, width, height);
+    const deviceArea = el("div", {
+        style: css`
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-width: 0;
+        `,
+    });
+
+    const container = el("div", {
+        style: css`
+            position: relative;
+            transform-origin: center center;
+        `,
+    });
+
+    const label = el("div", {
+        style: css`
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #666;
+            font-size: 11px;
+            white-space: nowrap;
+            pointer-events: none;
+        `,
+    });
 
     const frame = document.createElement("iframe");
-    frame.src = window.location.href;
-    frame.style.cssText = `
-        width: ${width}px;
-        height: ${height}px;
+    frame.addEventListener("load", hideScrollbars);
+    frame.style.cssText = css`
         border: 2px solid #333;
         border-radius: 12px;
         background: white;
-        box-shadow: 0 0 40px rgba(0,0,0,0.5);
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+        display: block;
     `;
 
-    const label = document.createElement("div");
-    label.setAttribute("data-label", "");
-    label.textContent = `${device.name} \u2014 ${width}\u00d7${height}`;
-    label.style.cssText = `
-        position: absolute;
-        top: -24px;
-        left: 50%;
-        transform: translateX(-50%);
-        color: #888;
-        font: 12px/1 system-ui, sans-serif;
-        pointer-events: none;
-        white-space: nowrap;
-    `;
+    container.append(label, frame);
+    deviceArea.appendChild(container);
 
-    const closeBtn = document.createElement("button");
-    closeBtn.textContent = "\u2715";
-    closeBtn.style.cssText = `
-        position: absolute;
-        top: -24px;
-        right: 0;
-        color: #aaa;
-        background: none;
-        border: none;
-        font-size: 18px;
-        cursor: pointer;
-        z-index: 1;
-    `;
-    closeBtn.onclick = () => {
-        wrapper!.remove();
-        document.documentElement.style.removeProperty("overflow");
-    };
+    /* ── Side panel (right) ──────────── */
 
-    container.append(label, closeBtn, frame);
-    wrapper.appendChild(container);
-    document.body.appendChild(wrapper);
+    const panel = el("div", {
+        style: css`
+            width: ${PANEL_W}px;
+            background: #222;
+            border-left: 1px solid #333;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            scrollbar-width: thin;
+            scrollbar-color: #444 transparent;
+        `,
+    });
+
+    /* header */
+    const header = el("div", {
+        style: css`
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        `,
+    });
+    header.append(
+        el("span", {
+            textContent: "Devices",
+            style: css`
+                font-size: 13px;
+                font-weight: 600;
+                color: #ccc;
+            `,
+        }),
+        (() => {
+            const row = el("div", {
+                style: css`
+                    display: flex;
+                    gap: 4px;
+                `,
+            });
+
+            const orientBtn = el("button", {
+                textContent: currentOrient === "portrait" ? "\u2b0d" : "\u2b0c",
+                style: panelBtnStyle(),
+            });
+            orientBtn.onclick = async () => {
+                currentOrient =
+                    currentOrient === "portrait" ? "landscape" : "portrait";
+                await orientation.setValue(currentOrient);
+                orientBtn.textContent =
+                    currentOrient === "portrait" ? "\u2b0d" : "\u2b0c";
+                applyDevice();
+            };
+
+            const closeBtn = el("button", {
+                textContent: "\u2715",
+                style: panelBtnStyle(),
+            });
+            closeBtn.onclick = () => {
+                let iframeUrl: string | undefined;
+                try {
+                    iframeUrl = frame.contentWindow?.location.href;
+                } catch {}
+                root.remove();
+                document.documentElement.style.removeProperty("overflow");
+                if (iframeUrl && iframeUrl !== window.location.href) {
+                    window.location.href = iframeUrl;
+                }
+            };
+
+            row.append(orientBtn, closeBtn);
+            return row;
+        })(),
+    );
+    panel.appendChild(header);
+
+    /* filters */
+    let activeFilter: "all" | "phone" | "tablet" = "all";
+    const filterRow = el("div", {
+        style: css`
+            display: flex;
+            gap: 4px;
+        `,
+    });
+    const filterBtns: HTMLButtonElement[] = [];
+    for (const f of ["all", "phone", "tablet"] as const) {
+        const btn = el("button", {
+            textContent: f === "all" ? "All" : f === "phone" ? "Phones" : "Tablets",
+            style: filterBtnStyle(f === activeFilter),
+        });
+        btn.onclick = () => {
+            activeFilter = f;
+            filterBtns.forEach((b, i) => {
+                b.style.cssText = filterBtnStyle(
+                    (["all", "phone", "tablet"] as const)[i] === f,
+                );
+            });
+            renderDeviceList();
+        };
+        filterBtns.push(btn);
+        filterRow.appendChild(btn);
+    }
+    panel.appendChild(filterRow);
+
+    /* device list */
+    const listContainer = el("div", {
+        style: css`
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        `,
+    });
+    panel.appendChild(listContainer);
+
+    function renderDeviceList() {
+        listContainer.innerHTML = "";
+        const filtered =
+            activeFilter === "all"
+                ? devices
+                : devices.filter((d) => d.type === activeFilter);
+        for (const d of filtered) {
+            const isSelected = d.id === currentDevice.id;
+            const btn = el("button", {
+                style: deviceBtnStyle(isSelected),
+            });
+            const nameSpan = el("span", {
+                textContent: d.name,
+                style: css`
+                    font-size: 12px;
+                `,
+            });
+            const sizeSpan = el("span", {
+                textContent: `${d.width}\u00d7${d.height}`,
+                style: css`
+                    font-size: 10px;
+                    color: #666;
+                `,
+            });
+            btn.append(nameSpan, sizeSpan);
+            btn.onmouseenter = () => {
+                if (d.id !== currentDevice.id)
+                    btn.style.background = "#2a2a2a";
+            };
+            btn.onmouseleave = () => {
+                btn.style.cssText = deviceBtnStyle(d.id === currentDevice.id);
+            };
+            btn.onclick = async () => {
+                currentDevice = d;
+                await selectedDeviceId.setValue(d.id);
+                applyDevice();
+                renderDeviceList();
+            };
+            listContainer.appendChild(btn);
+        }
+    }
+
+    /* ── Apply device dimensions ──────────── */
+
+    function applyDevice() {
+        const w =
+            currentOrient === "portrait"
+                ? currentDevice.width
+                : currentDevice.height;
+        const h =
+            currentOrient === "portrait"
+                ? currentDevice.height
+                : currentDevice.width;
+        const areaW = window.innerWidth - PANEL_W;
+        const areaH = window.innerHeight;
+        const scale = calcScale(w, h, areaW, areaH);
+
+        container.style.width = `${w}px`;
+        container.style.height = `${h}px`;
+        container.style.transform = `scale(${scale})`;
+        frame.style.width = `${w}px`;
+        frame.style.height = `${h}px`;
+        label.textContent = `${currentDevice.name} \u2014 ${w}\u00d7${h}`;
+
+        if (!frame.src || frame.src === "about:blank") {
+            frame.src = window.location.href;
+        }
+    }
+
+    /* ── Assemble ──────────── */
+
+    root.append(deviceArea, panel);
+    document.body.appendChild(root);
     document.documentElement.style.overflow = "hidden";
+
+    renderDeviceList();
+    applyDevice();
+
+    window.addEventListener("resize", () => applyDevice());
+}
+
+/* ── Helpers ──────────── */
+
+function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    props?: Partial<HTMLElementTagNameMap[K]> & { style?: string },
+): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (props) {
+        for (const [k, v] of Object.entries(props)) {
+            if (k === "style") node.style.cssText = v as string;
+            else (node as any)[k] = v;
+        }
+    }
+    return node;
+}
+
+function css(strings: TemplateStringsArray, ...vals: unknown[]) {
+    return String.raw(strings, ...vals).replace(/\s+/g, " ").trim();
+}
+
+function hideScrollbars(this: HTMLIFrameElement) {
+    try {
+        const doc = this.contentDocument;
+        if (doc) {
+            const s = doc.createElement("style");
+            s.textContent = `*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}`;
+            doc.head.appendChild(s);
+        }
+    } catch {}
+}
+
+function panelBtnStyle() {
+    return css`
+        background: #2a2a2a;
+        border: 1px solid #3a3a3a;
+        color: #ccc;
+        border-radius: 4px;
+        padding: 2px 8px;
+        cursor: pointer;
+        font-size: 14px;
+    `;
+}
+
+function filterBtnStyle(active: boolean) {
+    return css`
+        flex: 1;
+        padding: 4px;
+        font-size: 11px;
+        background: ${active ? "#3d3d3d" : "#2a2a2a"};
+        border: 1px solid ${active ? "#555" : "#3a3a3a"};
+        color: ${active ? "#fff" : "#aaa"};
+        border-radius: 4px;
+        cursor: pointer;
+    `;
+}
+
+function deviceBtnStyle(selected: boolean) {
+    return css`
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 10px;
+        background: ${selected ? "#333" : "transparent"};
+        border: 1px solid ${selected ? "#555" : "transparent"};
+        color: ${selected ? "#fff" : "#ccc"};
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+    `;
 }
