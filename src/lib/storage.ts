@@ -33,3 +33,8 @@ export const customHeight = {
     getValue: () => get(KEYS.customHeight, 812),
     setValue: (v: number) => set(KEYS.customHeight, v),
 };
+
+export const isActive = {
+    getValue: () => get("isActive", false),
+    setValue: (v: boolean) => set("isActive", v),
+};

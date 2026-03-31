@@ -8,9 +8,10 @@ export default defineBackground(() => {
                 document.getElementById("__mobile-switcher__") !== null,
         });
 
-        const isActive = results?.[0]?.result;
+        const isOnPage = results?.[0]?.result;
 
-        if (isActive) {
+        if (isOnPage) {
+            await chrome.storage.local.set({ isActive: false });
             await browser.scripting.executeScript({
                 target: { tabId: tab.id },
                 func: () => {
@@ -31,6 +32,15 @@ export default defineBackground(() => {
         } else {
             await browser.scripting.executeScript({
                 target: { tabId: tab.id },
+                files: ["content-scripts/simulator.js"],
+            });
+        }
+    });
+
+    chrome.runtime.onMessage.addListener((msg, sender) => {
+        if (msg.type === "inject-simulator" && sender.tab?.id) {
+            browser.scripting.executeScript({
+                target: { tabId: sender.tab.id },
                 files: ["content-scripts/simulator.js"],
             });
         }

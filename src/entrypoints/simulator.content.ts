@@ -1,5 +1,5 @@
 import { devices, getDeviceById, type Device } from "@/lib/devices";
-import { selectedDeviceId, orientation } from "@/lib/storage";
+import { selectedDeviceId, orientation, isActive } from "@/lib/storage";
 
 export default defineContentScript({
     matches: ["<all_urls>"],
@@ -14,6 +14,7 @@ export default defineContentScript({
         const device = getDeviceById(deviceId) ?? devices[0];
         await selectedDeviceId.setValue(device.id);
 
+        await isActive.setValue(true);
         buildSimulator(device, orient);
     },
 });
@@ -151,7 +152,8 @@ function buildSimulator(device: Device, orient: "portrait" | "landscape") {
                 textContent: "\u2715",
                 style: panelBtnStyle(),
             });
-            closeBtn.onclick = () => {
+            closeBtn.onclick = async () => {
+                await isActive.setValue(false);
                 let iframeUrl: string | undefined;
                 try {
                     iframeUrl = frame.contentWindow?.location.href;
