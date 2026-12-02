@@ -199,6 +199,52 @@ export const devices: Device[] = [
         type: "tablet",
         brand: "generic",
     },
+    /* ── Desktops (height leaves room for the browser bars) ── */
+    {
+        id: "wide-1024",
+        name: "Wide start",
+        width: 1024,
+        height: 650,
+        userAgent: "",
+        type: "desktop",
+        brand: "generic",
+    },
+    {
+        id: "laptop-150",
+        name: "150% (1920×1080)",
+        width: 1280,
+        height: 600,
+        userAgent: "",
+        type: "desktop",
+        brand: "generic",
+    },
+    {
+        id: "laptop-hd",
+        name: "HD (1366×768)",
+        width: 1366,
+        height: 650,
+        userAgent: "",
+        type: "desktop",
+        brand: "generic",
+    },
+    {
+        id: "macbook-air",
+        name: "Air (1440×900)",
+        width: 1440,
+        height: 780,
+        userAgent: "",
+        type: "desktop",
+        brand: "generic",
+    },
+    {
+        id: "full-hd",
+        name: "FHD (1920×1080)",
+        width: 1920,
+        height: 950,
+        userAgent: "",
+        type: "desktop",
+        brand: "generic",
+    },
 ];
 
 export function getDeviceById(id: string) {

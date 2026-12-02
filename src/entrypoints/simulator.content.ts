@@ -172,7 +172,9 @@ function buildSimulator(device: Device, orient: "portrait" | "landscape") {
     panel.appendChild(header);
 
     /* filters */
-    let activeFilter: "all" | "phone" | "tablet" = "all";
+    const filters = ["all", "phone", "tablet", "desktop"] as const;
+    const filterLabels = { all: "All", phone: "Phones", tablet: "Tablets", desktop: "Desktops" };
+    let activeFilter: (typeof filters)[number] = "all";
     const filterRow = el("div", {
         style: css`
             display: flex;
@@ -180,16 +182,16 @@ function buildSimulator(device: Device, orient: "portrait" | "landscape") {
         `,
     });
     const filterBtns: HTMLButtonElement[] = [];
-    for (const f of ["all", "phone", "tablet"] as const) {
+    for (const f of filters) {
         const btn = el("button", {
-            textContent: f === "all" ? "All" : f === "phone" ? "Phones" : "Tablets",
+            textContent: filterLabels[f],
             style: filterBtnStyle(f === activeFilter),
         });
         btn.onclick = () => {
             activeFilter = f;
             filterBtns.forEach((b, i) => {
                 b.style.cssText = filterBtnStyle(
-                    (["all", "phone", "tablet"] as const)[i] === f,
+                    filters[i] === f,
                 );
             });
             renderDeviceList();
@@ -254,14 +256,9 @@ function buildSimulator(device: Device, orient: "portrait" | "landscape") {
     /* ── Apply device dimensions ──────────── */
 
     function applyDevice() {
-        const w =
-            currentOrient === "portrait"
-                ? currentDevice.width
-                : currentDevice.height;
-        const h =
-            currentOrient === "portrait"
-                ? currentDevice.height
-                : currentDevice.width;
+        const rotated = currentDevice.type !== "desktop" && currentOrient === "landscape";
+        const w = rotated ? currentDevice.height : currentDevice.width;
+        const h = rotated ? currentDevice.width : currentDevice.height;
         const areaW = window.innerWidth - PANEL_W;
         const areaH = window.innerHeight;
         const scale = calcScale(w, h, areaW, areaH);
